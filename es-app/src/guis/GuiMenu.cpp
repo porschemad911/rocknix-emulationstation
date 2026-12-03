@@ -2380,7 +2380,32 @@ void GuiMenu::openSystemSettings()
 				);
 			}
 		});
-        }
+
+		// Alllow malisx2 vulkan driver to be selected if ICD is available
+		if (Utils::FileSystem::exists("/usr/share/malisx2/malisx2_icd.aarch64.json") && selectedGpuDriver == "libmali") {
+			std::string selectedLibmaliVulkanDriver = SystemConf::getInstance()->get("system.libmali.vulkan_driver");
+			if (selectedLibmaliVulkanDriver.empty()) {
+				selectedLibmaliVulkanDriver = "system";
+			}
+
+			auto optionsLibmaliVulkanDriver = std::make_shared<OptionListComponent<std::string> >(mWindow, _("LIBMALI VULKAN DRIVER"), false);
+			
+			for (std::string_view libmaliVulkanDriverOption : {"system", "malisx2"}) {
+				optionsLibmaliVulkanDriver->add(
+					std::string(libmaliVulkanDriverOption),
+					std::string(libmaliVulkanDriverOption),
+					std::string(libmaliVulkanDriverOption) == selectedLibmaliVulkanDriver);
+			}
+
+			s->addWithLabel(_("LIBMALI VULKAN DRIVER"), optionsLibmaliVulkanDriver);
+
+			s->addSaveFunc([this, optionsLibmaliVulkanDriver] {
+				if (optionsLibmaliVulkanDriver->changed()) {
+					SystemConf::getInstance()->set("system.libmali.vulkan_driver", optionsLibmaliVulkanDriver->getSelected());
+				}
+			});
+		}
+    }
 
 	if (Utils::FileSystem::exists("/usr/bin/dtb_overlay")) {
 		s->addGroup(_("TWEAKS"));
